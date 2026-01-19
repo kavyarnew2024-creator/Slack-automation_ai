@@ -1,0 +1,366 @@
+{
+  "name": "travel planner",
+  "nodes": [
+    {
+      "parameters": {
+        "trigger": [
+          "message"
+        ],
+        "channelId": {
+          "__rl": true,
+          "value": "C0A7UF40M1T",
+          "mode": "list",
+          "cachedResultName": "ai-blr-nexus"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.slackTrigger",
+      "typeVersion": 1,
+      "position": [
+        -208,
+        32
+      ],
+      "id": "d7680f44-6be5-4cf7-b628-29c468a411ff",
+      "name": "Slack Trigger",
+      "webhookId": "ca34dccb-1a0b-4f20-9030-9f4aeb0222b6",
+      "credentials": {
+        "slackApi": {
+          "id": "zlAriiuR06Q8qA3m",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "3b099677-81c1-4db3-905c-3d493f56e10c",
+              "name": "year     ",
+              "value": "={{ new Date().getFullYear() }}",
+              "type": "string"
+            },
+            {
+              "id": "dff2549f-7f75-4e31-8df9-fe78efb63590",
+              "name": " currency  ",
+              "value": "INR    ",
+              "type": "string"
+            },
+            {
+              "id": "752af3ae-4347-4db7-954b-ebd7cf6bdd16",
+              "name": "audience   ",
+              "value": "Travel Enthusiasts    ",
+              "type": "string"
+            },
+            {
+              "id": "92900ecc-cd1f-45f1-862c-a64507ab76b1",
+              "name": "newsletter_type ",
+              "value": "Yearly Travel Planner ",
+              "type": "string"
+            },
+            {
+              "id": "e5556999-2cb2-4542-b6f6-8d96e46420a4",
+              "name": "slack_user   ",
+              "value": "={{ $json.user }}",
+              "type": "string"
+            },
+            {
+              "id": "e4b0f8b2-4ec2-4132-8e38-d91188f96226",
+              "name": " slack_text   ",
+              "value": "={{ $json.text }}",
+              "type": "string"
+            },
+            {
+              "id": "69b0053b-b2de-4924-bd77-5cdb38a82390",
+              "name": "slack_channel ",
+              "value": "={{ $json.channel }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        96,
+        32
+      ],
+      "id": "c51d7327-ad91-4a37-bd18-f731f71e7519",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "url": "https://www.nomadicmatt.com/feed/",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        304,
+        32
+      ],
+      "id": "1ef294b7-2b3f-474f-a32b-80b5a0ad4f30",
+      "name": "RSS Read"
+    },
+    {
+      "parameters": {
+        "jsCode": "const monthKeywords = {\n  January: [\"january\", \"winter\", \"new year\"],\n  February: [\"february\", \"valentine\", \"winter\"],\n  March: [\"march\", \"spring\"],\n  April: [\"april\", \"spring\"],\n  May: [\"may\", \"summer\"],\n  June: [\"june\", \"summer\"],\n  July: [\"july\", \"monsoon\", \"summer\"],\n  August: [\"august\", \"monsoon\"],\n  September: [\"september\", \"autumn\"],\n  October: [\"october\", \"fall\", \"autumn\"],\n  November: [\"november\", \"fall\"],\n  December: [\"december\", \"winter\", \"christmas\"]\n};\n\nconst yearlyPlan = {};\n\nfor (const item of items) {\n  const text = (\n    item.json.title +\n    \" \" +\n    (item.json.contentSnippet || \"\")\n  ).toLowerCase();\n\n  for (const month in monthKeywords) {\n    if (\n      monthKeywords[month].some(keyword =>\n        text.includes(keyword)\n      )\n    ) {\n      if (!yearlyPlan[month]) {\n        yearlyPlan[month] = [];\n      }\n\n      yearlyPlan[month].push({\n        title: item.json.title,\n        link: item.json.link\n      });\n    }\n  }\n}\n\n// Convert to array format\nconst travelPlan = Object.keys(yearlyPlan).map(month => ({\n  month,\n  articles: yearlyPlan[month]\n}));\n\nreturn [\n  {\n    json: {\n      year: $json.year,\n      currency: $json.currency,\n      travel_plan: travelPlan\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        512,
+        32
+      ],
+      "id": "eef4712f-4dec-4b4c-8cf1-297bd104f064",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "jsCode": "const travelPlan = items[0].json.travel_plan;\n\nconst agencyMap = {\n  india: {\n    agencies: [\"MakeMyTrip\", \"Thomas Cook India\", \"Yatra\"],\n    budget: \"₹25,000 – ₹80,000\"\n  },\n  asia: {\n    agencies: [\"MakeMyTrip\", \"Thrillophilia\", \"Tripoto\"],\n    budget: \"₹50,000 – ₹1,50,000\"\n  },\n  europe: {\n    agencies: [\"Thomas Cook\", \"SOTC\", \"Veena World\"],\n    budget: \"₹1,50,000 – ₹3,50,000\"\n  },\n  world: {\n    agencies: [\"Expedia\", \"TripAdvisor\", \"Booking.com\"],\n    budget: \"₹2,00,000 – ₹5,00,000\"\n  }\n};\n\nfunction detectRegion(text) {\n  text = text.toLowerCase();\n\n  if (text.match(/india|goa|kerala|rajasthan/)) return \"india\";\n  if (text.match(/asia|bali|thailand|vietnam|japan/)) return \"asia\";\n  if (text.match(/europe|paris|italy|switzerland/)) return \"europe\";\n  return \"world\";\n}\n\nconst enrichedPlan = travelPlan.map(item => {\n  const combinedText = item.articles\n    .map(a => a.title)\n    .join(\" \");\n\n  const region = detectRegion(combinedText);\n  const agencyInfo = agencyMap[region];\n\n  return {\n    month: item.month,\n    articles: item.articles,\n    recommended_agencies: agencyInfo.agencies,\n    estimated_budget: agencyInfo.budget\n  };\n});\n\nreturn [\n  {\n    json: {\n      year: items[0].json.year,\n      currency: items[0].json.currency,\n      travel_plan: enrichedPlan\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        32
+      ],
+      "id": "7bfce164-dde0-4b6e-9b19-ec15de605842",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-4O-MINI"
+        },
+        "responses": {
+          "values": [
+            {
+              "content": "={{ $json['llm prompt '] }}"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.1,
+      "position": [
+        1136,
+        32
+      ],
+      "id": "d3816f0c-0c4e-49e7-9082-b849e42757aa",
+      "name": "Message a model",
+      "credentials": {
+        "openAiApi": {
+          "id": "E0uRhtGM2VZFc5jt",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e0878bf7-f605-495b-bb7c-6b1b23cfd0b0",
+              "name": "llm prompt ",
+              "value": "=You are a professional travel newsletter writer.  Create a YEARLY TRAVEL PLANNER NEWSLETTER for {{ new Date().getFullYear() }} .  Audience: {{ $json.audience || \"Travel Enthusiasts\" }} Currency: INR  Use the following data to generate the newsletter:  {{ JSON.stringify($json.travel_plan, null, 2) }}  Newsletter Rules: - Month-wise sections (January to December) - For each month include:   - Short travel inspiration paragraph   - Recommended destinations summary   - Recommended travel agencies   - Estimated budget range - Keep tone inspiring and practical - Use emojis sparingly - Add a strong opening headline - Add a short closing CTA encouraging booking  Formatting: - Clear headings - Bullet points where helpful - Suitable for Slack and Email",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        928,
+        32
+      ],
+      "id": "46a3a90a-d90d-4d09-a7bb-ec724d6530ee",
+      "name": "Edit Fields1"
+    },
+    {
+      "parameters": {
+        "jsCode": "const text = $json.output[0].content[0].text;\n\n// Split by month sections\nconst sections = text.split('## ').slice(1);\n\nconst canvasBlocks = sections.map(section => {\n  const lines = section.split('\\n').filter(l => l.trim() !== '');\n  const title = lines.shift();\n\n  return {\n    type: \"markdown\",\n    text: `## ${title}\\n${lines.join('\\n')}`\n  };\n});\n\nreturn [{\n  canvas_content: canvasBlocks\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1936,
+        160
+      ],
+      "id": "d7ab36e7-0450-4429-80e8-de5c65be6762",
+      "name": "Code in JavaScript2"
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0A7UF40M1T",
+          "mode": "list",
+          "cachedResultName": "ai-blr-nexus"
+        },
+        "text": "={{ $json.output[0].content[0].text }}",
+        "otherOptions": {}
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.4,
+      "position": [
+        1600,
+        224
+      ],
+      "id": "f14db18e-543c-4f23-8850-7885605bf0cd",
+      "name": "Send a message",
+      "webhookId": "6fab0251-c2ef-442a-9e44-beabc6531b2b",
+      "credentials": {
+        "slackApi": {
+          "id": "zlAriiuR06Q8qA3m",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "nagakarthikv.ai@gmail.com",
+        "subject": "hi",
+        "emailType": "text",
+        "message": "={{ $json.output[0].content[0].text }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1552,
+        32
+      ],
+      "id": "5d86630e-5d8d-4680-b9fa-8589116e43e0",
+      "name": "Send a message1",
+      "webhookId": "e9a45532-5add-48a7-9bdc-6c248fc687d4",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "UeKRC5P0jT08dYIb",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Slack Trigger": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "RSS Read",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RSS Read": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields1": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Send a message1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript2": {
+      "main": [
+        []
+      ]
+    },
+    "Send a message1": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false,
+    "timeSavedMode": "fixed",
+    "timezone": "Asia/Kolkata",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "2082f6d6-ff0b-4781-b0a7-71e29f8c132c",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "b0c91d20994c63c462fbd5ef10c6efe63328c769064ab248ac9b9e31e8fe6ecf"
+  },
+  "id": "Og-7oclCMHi0OPDuOuO-A",
+  "tags": []
+}
